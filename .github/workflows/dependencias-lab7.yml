@@ -1,0 +1,29 @@
+name: Dependencias del laboratorio
+
+on:
+  push:
+    branches: ['feature/lab7-dependencias']
+
+permissions:
+  contents: read
+
+jobs:
+  almacenar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3, mbstring, exif, fileinfo, bcmath, gmp, gd
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: tar -czf dependencias-php.tar.gz vendor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dependencias-php
+          path: dependencias-php.tar.gz
+          if-no-files-found: error
