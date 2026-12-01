@@ -1,67 +1,26 @@
-name: Release
-
-'on':
-  push:
-    tags: ['v*']
-
-permissions:
-  contents: read
-
-jobs:
-  verificar:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_sqlite, sqlite3, mbstring, exif, fileinfo, bcmath, gmp, gd
-          coverage: xdebug
-      - run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Ejecutar PHPUnit y verificar cobertura
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-          composer test:ci
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - run: npm ci --no-audit --no-fund
-      - run: bash scripts/lab7-empaquetar.sh
-      - uses: actions/upload-artifact@v7
-        with:
-          name: aplicacion-release
-          path: build/aplicacion.tar.gz
-          overwrite: true
-          if-no-files-found: error
-
-  publicar:
-    needs: verificar
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - name: Verificar el enmascaramiento del secreto de prueba
-        env:
-          LAB7_DEMO_SECRET: ${{ secrets.LAB7_DEMO_SECRET }}
-        run: |
-          if [[ -z "$LAB7_DEMO_SECRET" ]]; then
-            echo "::error::Configura LAB7_DEMO_SECRET con un valor ficticio."
-            exit 1
-          fi
-          echo "Valor enmascarado: $LAB7_DEMO_SECRET"
-      - uses: actions/download-artifact@v8
-        with:
-          name: aplicacion-release
-          path: build
-      - name: Publicar versión con notas automáticas
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" build/aplicacion.tar.gz
-          --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true">
+    <testsuites>
+        <testsuite name="Unit"><directory>tests/Unit</directory></testsuite>
+        <testsuite name="Feature"><directory>tests/Feature</directory></testsuite>
+    </testsuites>
+    <source><include><directory>app</directory></include></source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="EVOLUTION_SEND_GAP_MS" value="0"/>
+        <env name="EVOLUTION_BOT_DELAY_SECONDS" value="0"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+    </php>
+</phpunit>
